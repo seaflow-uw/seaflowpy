@@ -19,6 +19,8 @@ RUN python -m venv "${VIRTUAL_ENV}"
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
 COPY ${ARG_BUILD_REQUIREMENTS} requirements.txt
+# Upgrade pip for vendored CA certificates and to avoid issues with older versions of pip
+RUN python -m pip install --no-cache-dir -U "pip>=26.2.2"
 RUN pip install --no-cache-dir --compile -r requirements.txt
 
 COPY dist/seaflowpy-${ARG_APP_VERSION}-py3-none-any.whl dist/seaflowpy-${ARG_APP_VERSION}.tar.gz ./
