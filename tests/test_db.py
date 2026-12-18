@@ -322,6 +322,24 @@ def test_import_outlier(test_data):
     pdt.assert_frame_equal(got, expect, check_dtype=False)
 
 
+def test_import_outlier_with_reason(test_data):
+    testdb = test_data["db_empty"]
+    outfile = Path(test_data["tmpdir"]) / "outlier.tsv"
+    outfile.write_text("file\tflag\treason\na\t0\tNA\nb\t1\topp_evt_limit\nc\t0\tNA\n")
+    sfp.db.import_outlier(outfile, testdb)
+    got = sfp.db.read_table("outlier", testdb)
+    expect = pd.DataFrame({"file": ["a", "b", "c"], "flag": [0, 1, 0]})
+    pdt.assert_frame_equal(got, expect, check_dtype=False)
+
+
+def test_import_outlier_missing_column(test_data):
+    testdb = test_data["db_empty"]
+    outfile = Path(test_data["tmpdir"]) / "outlier.tsv"
+    outfile.write_text("file\treason\na\tNA\n")
+    with pytest.raises(sfp.errors.SeaFlowpyError, match="flag"):
+        sfp.db.import_outlier(outfile, testdb)
+
+
 def test_save_df_replace(test_data):
     testdb = test_data["db_empty"]
     df1 = pd.DataFrame({

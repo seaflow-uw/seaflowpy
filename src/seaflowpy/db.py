@@ -245,8 +245,19 @@ def import_sfl(
 
 
 def import_outlier(outlier_path: Union[str, Path], dbpath: Union[str, Path]):
+    """Import an outlier TSV into the outlier table, replacing its contents.
+
+    Only the file and flag columns are imported. Curation output carries
+    additional annotation columns (e.g. reason) that the outlier table does
+    not store.
+    """
     df = pd.read_csv(outlier_path, sep="\t", dtype_backend="pyarrow")
-    save_df(df, "outlier", dbpath, clear=True)
+    missing = [c for c in ("file", "flag") if c not in df.columns]
+    if missing:
+        raise errors.SeaFlowpyError(
+            f"outlier file {outlier_path} is missing required column(s): {', '.join(missing)}"
+        )
+    save_df(df[["file", "flag"]], "outlier", dbpath, clear=True)
 
 
 def export_filter_params(dbpath: Union[str, Path], out_prefix: Union[str, Path]):
