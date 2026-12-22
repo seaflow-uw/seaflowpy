@@ -93,7 +93,7 @@ def filter_evt_files(files_df, dbpath, opp_dir, worker_count=1, every=10.0,
             work_list.append(work)
 
     print("", flush=True)
-    print(f"Filtering {len(files_df)} EVT files. Progress for 50th quantile every ~ {every}%", flush=True)
+    print(f"Filtering {len(files_df)} EVT files. Progress for the 2.5th percentile every ~ {every}%", flush=True)
     reporter = WorkReporter(len(files_df), every, n_jobs=worker_count)
     if worker_count == 1:
         for work_result in map(do_filter, work_list):
@@ -113,7 +113,7 @@ def filter_evt_files(files_df, dbpath, opp_dir, worker_count=1, every=10.0,
     # parallel = Parallel(n_jobs=worker_count, return_as="generator")
     # result_gen = parallel(delayed(do_filter)(work) for work in work_list)
     # print("")
-    # print(f"Filtering {len(files_df)} EVT files. Progress for 50th quantile every ~ {every}%")
+    # print(f"Filtering {len(files_df)} EVT files. Progress for the 2.5th percentile every ~ {every}%")
     # reporter = WorkReporter(len(files_df), every)
     # for work_result in result_gen:
     #     reporter.register(work_result)
@@ -286,8 +286,8 @@ def do_filter(work):
             "file": r["file_id"],
             "all_count": r["all_count"],
             "evt_count": r["evt_count"],
-            "opp_count": r["opp_count"][1],  # q50
-            "opp_evt_ratio": ratios[1],  # q50
+            "opp_count": r["opp_count"][0],  # q2.5
+            "opp_evt_ratio": ratios[0],  # q2.5
             "noise_count": r["noise_count"],
             "saturated_count": r["saturated_count"],
             "filter_id": r["filter_id"],
@@ -396,7 +396,7 @@ class WorkReporter:
             self.noise_count_block += r["noise_count"]
             self.signal_count_block = self.event_count_block - self.noise_count_block
             self.saturated_count_block += r["saturated_count"]
-            self.opp_count_block += r["opp_count"][1]  # only q50
+            self.opp_count_block += r["opp_count"][0]  # q2.5
 
             # Print progress periodically
             perc = float(self.files_seen) / self.file_count * 100  # Percent completed

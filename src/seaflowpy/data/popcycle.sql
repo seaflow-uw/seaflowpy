@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS metadata (
 
 /*
 This table tracks information about EVT files. It is a superset of the opp table
-specific to just the 50% filtering quantile, with extra columns to determine the
-quality each EVT file.
+specific to just the 2.5% filtering quantile, with extra columns to determine the
+quality of each EVT file.
 */
 CREATE TABLE IF NOT EXISTS opp2 (
     file TEXT NOT NULL,

@@ -442,6 +442,33 @@ class TestTransform:
         assert input_evt == new_evt
 
 
+def test_progress_reports_q025(capsys):
+    reporter = sfp.filterevt.WorkReporter(file_count=1, every=100)
+    reporter.register({
+        "files_df": ["file"],
+        "errors": [],
+        "timings": {"files": [{"total": 0.1}], "windows": [{"total": 0.1}]},
+        "results": [{
+            "error": None, "all_count": 110, "noise_count": 10,
+            "saturated_count": 0, "opp_count": [12, 34, 56],
+        }],
+    })
+    assert "opp: 12 (0.1200)" in capsys.readouterr().out
+    reporter.finalize()
+    assert "opp: 12 (0.1200)" in capsys.readouterr().out
+
+
+def expected_opp2(dbpath):
+    # The fixture's opp2 counts and ratios were recorded at q50.
+    table = sfp.db.get_opp2_table(dbpath).drop(columns="message")
+    opp = sfp.db.get_opp_table(dbpath)
+    q025 = opp[opp["quantile"] == 2.5]
+    keys = ["file", "filter_id"]
+    metrics = ["opp_count", "opp_evt_ratio"]
+    table[metrics] = table[keys].merge(q025[keys + metrics], on=keys, validate="one_to_one")[metrics]
+    return table
+
+
 class TestMultiFileFilter(object):
     @pytest.mark.parametrize("jobs", [1, 2])
     @pytest.mark.parametrize("use_numba", [False, True])
@@ -480,7 +507,7 @@ class TestMultiFileFilter(object):
 
         # Check opp2 table, skipping message column. Assume that may change.
         opp2_table = sfp.db.get_opp2_table(tmpout["db_one"]).drop("message", axis="columns")
-        expected_opp2_table = sfp.db.get_opp2_table("tests/testcruise_full_one_param.db").drop("message", axis="columns")
+        expected_opp2_table = expected_opp2("tests/testcruise_full_one_param.db")
         pdt.assert_frame_equal(opp2_table, expected_opp2_table, check_exact=False)
 
     @pytest.mark.parametrize("jobs", [1, 2])
@@ -520,7 +547,7 @@ class TestMultiFileFilter(object):
 
         # Check opp2 table, skipping message column. Assume that may change.
         opp2_table = sfp.db.get_opp2_table(tmpout["db_plan"]).drop("message", axis="columns")
-        expected_opp2_table = sfp.db.get_opp2_table("tests/testcruise_full_plan.db").drop("message", axis="columns")
+        expected_opp2_table = expected_opp2("tests/testcruise_full_plan.db")
         pdt.assert_frame_equal(opp2_table, expected_opp2_table, check_exact=False)
 
     @pytest.mark.parametrize("jobs", [1])
@@ -558,7 +585,7 @@ class TestMultiFileFilter(object):
 
         # Check opp2 table, skipping message column. Assume that may change.
         opp2_table = sfp.db.get_opp2_table(tmpout["db_plan"]).drop("message", axis="columns")
-        expected_opp2_table = sfp.db.get_opp2_table("tests/testcruise_full_plan.db").drop("message", axis="columns")
+        expected_opp2_table = expected_opp2("tests/testcruise_full_plan.db")
         pdt.assert_frame_equal(opp2_table, expected_opp2_table, check_exact=False)
 
     @pytest.mark.parametrize("jobs", [1])
@@ -591,7 +618,7 @@ class TestMultiFileFilter(object):
 
         # Check opp2 table
         opp2_table = sfp.db.get_opp2_table(tmpout["db_plan"]).drop("message", axis="columns")
-        expected_opp2_table = sfp.db.get_opp2_table("tests/testcruise_full_plan.db").drop("message", axis="columns")
+        expected_opp2_table = expected_opp2("tests/testcruise_full_plan.db")
         assert opp2_table["file"].equals(expected_opp2_table["file"])
         assert opp2_table["all_count"].equals(expected_opp2_table["all_count"])
         assert opp2_table["evt_count"].sum() == 0
@@ -642,7 +669,7 @@ class TestMultiFileFilter(object):
 
         # Check opp2 table. Only first file should be different in file_flag and message.
         opp2_table = sfp.db.get_opp2_table(tmpout["db_plan"]).drop("message", axis="columns")
-        expected_opp2_table = sfp.db.get_opp2_table("tests/testcruise_full_plan.db").drop("message", axis="columns")
+        expected_opp2_table = expected_opp2("tests/testcruise_full_plan.db")
         pdt.assert_frame_equal(
             opp2_table.drop("file_flag", axis="columns"),
             expected_opp2_table.drop("file_flag", axis="columns"),
