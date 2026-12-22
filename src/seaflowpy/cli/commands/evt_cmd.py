@@ -223,6 +223,8 @@ def sample_evt_cmd(outpath, cutoffs_file, count, min_chl, min_fsc, min_pe,
     help='Mininum phycoerythrin value.')
 @click.option('--min-date', type=str, callback=validate_timestamp,
     help='Minimum date of file to sample as ISO8601 timestamp.')
+@click.option('--exclude-latest-hour', is_flag=True,
+    help='Skip the calendar hour containing the latest input timestamp within the date range.')
 @click.option('--max-date', type=str, callback=validate_timestamp,
     help='Maximum date of file to sample as ISO8601 timestamp.')
 @click.option('-n', '--noise-filter', is_flag=True, default=False, show_default=True,
@@ -240,7 +242,7 @@ def sample_evt_cmd(outpath, cutoffs_file, count, min_chl, min_fsc, min_pe,
     help='Show more information. Specify more than once to show more information.')
 @click.argument('files', nargs=-1, type=click.Path(exists=True))
 def sample_hourly_evt_cmd(outdir, count, min_chl, min_fsc, min_pe,
-                          min_date, max_date, noise_filter, process_count,
+                          min_date, max_date, exclude_latest_hour, noise_filter, process_count,
                           saturation_filter, seed, sfl_path, verbose, files):
     """
     Sample a subset of events in EVT files, outputting one file per hour.
@@ -289,6 +291,9 @@ def sample_hourly_evt_cmd(outdir, count, min_chl, min_fsc, min_pe,
     if max_date is not None:
         evt = evt[evt.date <= max_date]
 
+    if exclude_latest_hour and not evt.empty:
+        evt = evt[evt.date < evt.date.max().floor('h')]
+
     outdir.mkdir(parents=True, exist_ok=True)
 
     # Group files by floor-hour and sample each hour separately
@@ -309,7 +314,7 @@ def sample_hourly_evt_cmd(outdir, count, min_chl, min_fsc, min_pe,
             outfile = outdir / f"{hour_str}.parquet"
 
             if pathlib.Path(outfile).exists():
-                old_df = pd.read_parquet(outfile)
+                old_df = pd.read_parquet(outfile, columns=["file_id"])
                 old_file_ids = set(old_df["file_id"].unique())
                 extra_file_ids = set(hour_file_ids) - old_file_ids
                 if not extra_file_ids:

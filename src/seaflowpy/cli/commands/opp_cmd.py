@@ -127,12 +127,14 @@ def sample_opp_cmd(outpath, count, min_date, max_date, tail_hours, seed,
     help='Target number of events to keep per file.')
 @click.option('--min-date', type=str, callback=validate_timestamp,
     help='Minimum date of file to sample as ISO8601 timestamp.')
+@click.option('--exclude-latest-hour', is_flag=True,
+    help='Skip the calendar hour containing the latest input timestamp within the date range.')
 @click.option('--max-date', type=str, callback=validate_timestamp,
     help='Maximum date of file to sample as ISO8601 timestamp.')
 @click.option('-s', '--seed', callback=validate_seed,
     help='Integer seed for PRNG, otherwise system-dependent source of randomness is used to seed the PRNG.')
 @click.argument('files', nargs=-1, type=click.Path(exists=True))
-def sample_hourly_opp_cmd(outdir, count, min_date, max_date, seed, files):
+def sample_hourly_opp_cmd(outdir, count, min_date, max_date, exclude_latest_hour, seed, files):
     """
     Sample a subset of events in OPP files, outputting one file per source file.
 
@@ -158,6 +160,9 @@ def sample_hourly_opp_cmd(outdir, count, min_date, max_date, seed, files):
         files_df = files_df[files_df.date >= min_date]
     if max_date is not None:
         files_df = files_df[files_df.date <= max_date]
+
+    if exclude_latest_hour and not files_df.empty:
+        files_df = files_df[files_df.date < files_df.date.max().floor('h')]
 
     outdir.mkdir(parents=True, exist_ok=True)
 

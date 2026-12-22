@@ -21,6 +21,18 @@ def runner():
 # ---------------------------------------------------------------------------
 
 class TestSampleHourly:
+    @pytest.mark.parametrize("max_date, expected", [
+        ("2014-07-04T01:00:00Z", [OPP_FILE_0.name]),
+        ("2014-07-04T00:59:59Z", []),
+    ])
+    def test_exclude_latest_hour(self, runner, tmp_path, max_date, expected):
+        result = runner.invoke(run, [
+            "opp", "sample-hourly", "-o", str(tmp_path),
+            "--exclude-latest-hour", "--max-date", max_date, str(OPP_DIR),
+        ])
+        assert result.exit_code == 0, result.output
+        assert [p.name for p in tmp_path.iterdir()] == expected
+
     def test_basic(self, runner, tmp_path):
         """Each input file produces an output file with the same name."""
         result = runner.invoke(run, [

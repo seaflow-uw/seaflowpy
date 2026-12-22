@@ -1,6 +1,6 @@
 [project]
 name = "seaflowpy"
-version = "15.2.0"
+version = "15.3.0"
 description = "A Python library for SeaFlow data"
 license = "MIT"
 readme = "README.md"
